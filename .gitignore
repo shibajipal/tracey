@@ -1,0 +1,6 @@
+*.git
+.git
+*.ppm
+.ppm
+image.ppm
+build
