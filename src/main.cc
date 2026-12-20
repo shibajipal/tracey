@@ -4,26 +4,32 @@
 #include<iostream>
 
 // helper function to check ray colliding with sphere
-bool check_sphere_hit(const point3& center, const ray& ray, double radius){
+double check_sphere_hit(const point3& center, const ray& ray, double radius){
   vec3 orig_center = center - ray.origin();
   auto a = dot(ray.direction(), ray.direction());
-  auto b = -2.0 * dot(center, ray.direction());
+  auto h = dot(ray.direction(), orig_center);
   auto c = dot(orig_center, orig_center) - radius * radius;
   
-  auto discriminant = (b * b) - (4 * a * c);
-  return (discriminant >= 0);
+  auto discriminant = (h * h) - (a * c);
+  if (discriminant >= 0){
+    return (h - std::sqrt(discriminant)) / a;
+  }
+  else
+    return -1.0;
 }
 
 
 // this is the color for a given scene ray
 color ray_color(const ray& r){
-  if (check_sphere_hit(vec3(0, 0, -1), r, 0.6)){
-    return color(0, 0, 1.0);
+  auto t = check_sphere_hit(point3(0, 0, -1), r, 0.5);
+  if (t > 0.0){
+    auto normal_vector = unit_vector(r.at(t) - vec3(0, 0, -1));
+    return 0.5 * color(normal_vector.x() + 1, normal_vector.y() + 1, normal_vector.z() + 1);
   }
 
   vec3 unit_dir = unit_vector(r.direction());
   auto a = 0.5 * (unit_dir.y() + 1.0);
-  return (1.0 - a) * color(1.0, 1.0, 1.0) + a * color(1.0, 0.0, 0.0);
+  return (1.0 - a) * color(1.0, 1.0, 1.0) + a * color(0.5, 0.7, 1.0);
 }
 
 
