@@ -1,30 +1,16 @@
-#include"vec3.h"
-#include"color.h"
-#include"ray.h"
+#include"tracey.h"
+#include"hittable.h"
+#include"hittable_list.h"
+#include"sphere.h"
 #include<iostream>
 
-// helper function to check ray colliding with sphere
-double check_sphere_hit(const point3& center, const ray& ray, double radius){
-  vec3 orig_center = center - ray.origin();
-  auto a = dot(ray.direction(), ray.direction());
-  auto h = dot(ray.direction(), orig_center);
-  auto c = dot(orig_center, orig_center) - radius * radius;
-  
-  auto discriminant = (h * h) - (a * c);
-  if (discriminant >= 0){
-    return (h - std::sqrt(discriminant)) / a;
-  }
-  else
-    return -1.0;
-}
 
 
 // this is the color for a given scene ray
-color ray_color(const ray& r){
-  auto t = check_sphere_hit(point3(0, 0, -1), r, 0.5);
-  if (t > 0.0){
-    auto normal_vector = unit_vector(r.at(t) - vec3(0, 0, -1));
-    return 0.5 * color(normal_vector.x() + 1, normal_vector.y() + 1, normal_vector.z() + 1);
+color ray_color(const ray& r, const hittable& world){
+  hit_record rec;
+  if (world.hit(r, 0, infinity, rec)){
+    return 0.5 * (rec.normal + color(1, 1, 1));
   }
 
   vec3 unit_dir = unit_vector(r.direction());
@@ -40,6 +26,11 @@ int main(){
     int image_width = 400.0;
     int image_height = int(image_width / aspect_ratio);
     image_height = (image_height < 1) ? 1 : image_height;
+
+    // world setup
+    hittable_list world;
+    world.add(std::make_shared<sphere>(point3(0, 0, -1), 0.5));
+    world.add(std::make_shared<sphere>(point3(0, -50.5, -1), 50.0));
 
     // camera setup
     auto focal_length = 1.0;
@@ -66,7 +57,7 @@ int main(){
             auto pixel_center = pixel00_loc + (j * pixel_delta_u) + (i * pixel_delta_v);
             auto ray_dir = pixel_center - camera_center;
             ray r(camera_center, ray_dir);
-            color pixel_color = ray_color(r);
+            color pixel_color = ray_color(r, world);
             write_color(std::cout, pixel_color);
         }}
     
