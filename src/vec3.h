@@ -129,6 +129,14 @@ inline vec3 reflect(const vec3& v, const vec3& n){
   return v - 2 * dot(v, n) * n;
 }
 
+inline vec3 refract(const vec3& ray, const vec3& normal, double eta_ratio){
+  auto cos_theta = std::fmin(dot(-ray, normal), 1.0);
+
+  vec3 ray_out_perp     = eta_ratio * (ray + cos_theta * normal);
+  vec3 ray_out_parallel = -std::sqrt(std::fabs(1.0 - ray_out_perp.length_squared())) * normal;
+  return (ray_out_perp + ray_out_parallel);
+}
+
 
 #endif
 
