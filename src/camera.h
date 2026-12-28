@@ -3,6 +3,8 @@
 
 #include"hittable.h"
 #include"material.h"
+#include<cstdint>
+#include<vector>
 
 class camera{
   public:
@@ -33,6 +35,36 @@ class camera{
         }
       }
       std::clog << "\rDone!                  \n";
+    }
+
+    void render_to_rgba(const hittable& world, std::vector<std::uint8_t>& out_rgba, int& out_width, int& out_height){
+      initialize();
+
+      out_width = image_width;
+      out_height = image_height;
+      out_rgba.resize(static_cast<std::size_t>(image_width) * image_height * 4);
+
+      static const interval intensity(0.000, 0.999);
+      for (int i = 0; i < image_height; i++){
+        for (int j = 0; j < image_width; j++){
+          color pixel_color(0, 0, 0);
+          for (int sample = 0; sample < samples_per_pixel; sample++){
+            ray r = get_ray(i, j);
+            pixel_color += ray_color(r, max_depth, world);
+          }
+
+          color scaled = pixel_samples_scale * pixel_color;
+          double r = linear_to_gamma(scaled.x());
+          double g = linear_to_gamma(scaled.y());
+          double b = linear_to_gamma(scaled.z());
+
+          std::size_t idx = (static_cast<std::size_t>(i) * image_width + j) * 4;
+          out_rgba[idx + 0] = static_cast<std::uint8_t>(255.999 * intensity.clamp(r));
+          out_rgba[idx + 1] = static_cast<std::uint8_t>(255.999 * intensity.clamp(g));
+          out_rgba[idx + 2] = static_cast<std::uint8_t>(255.999 * intensity.clamp(b));
+          out_rgba[idx + 3] = 255;
+        }
+      }
     }
 
   private:
