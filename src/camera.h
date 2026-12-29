@@ -24,18 +24,31 @@ class camera{
     void render(const hittable& world){
       initialize();
 
-      std::cout << "P3\n" << image_width << " " << image_height << "\n255\n";
+      std::vector<color> framebuffer(static_cast<std::size_t>(image_width) * image_height);
+      int completed = 0;
 
+      #pragma omp parallel for schedule(dynamic, 1)
       for (int i = 0; i < image_height; i++){
-        std::clog << "\rScanlines remaining: " << (image_height - i) << " " << std::flush;
         for (int j = 0; j < image_width; j++){
           color pixel_color(0, 0, 0);
           for (int sample = 0; sample < samples_per_pixel; sample++){
             ray r = get_ray(i, j);
             pixel_color += ray_color(r, max_depth, world);
           }
-          write_color(std::cout, pixel_samples_scale * pixel_color);
+          framebuffer[static_cast<std::size_t>(i) * image_width + j] = pixel_samples_scale * pixel_color;
         }
+        #pragma omp atomic
+        completed++;
+
+        #pragma omp critical
+        {
+          std::cerr << "\rRendering: " << (100.0 * completed / image_height) << "% complete" << std::flush;
+        }
+      }
+
+      std::cout << "P3\n" << image_width << " " << image_height << "\n255\n";
+      for (const auto& pixel : framebuffer){
+        write_color(std::cout, pixel);
       }
       std::clog << "\rDone!                  \n";
     }
@@ -48,6 +61,7 @@ class camera{
       out_rgba.resize(static_cast<std::size_t>(image_width) * image_height * 4);
 
       static const interval intensity(0.000, 0.999);
+      #pragma omp parallel for schedule(dynamic, 1)
       for (int i = 0; i < image_height; i++){
         for (int j = 0; j < image_width; j++){
           color pixel_color(0, 0, 0);

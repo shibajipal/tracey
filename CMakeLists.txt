@@ -1,10 +1,13 @@
 cmake_minimum_required(VERSION 3.14)
-project(RTWeekend)
+project(tracey)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_executable(inOneWeekend src/main.cc)
+find_package(OpenMP REQUIRED)
+
+add_executable(tracey src/main.cc)
+target_link_libraries(tracey PRIVATE OpenMP::OpenMP_CXX)
 
 option(BUILD_SANDBOX "Build the SDL2 + ImGui sandbox GUI" ON)
 
@@ -40,7 +43,7 @@ if(BUILD_SANDBOX)
 
   add_executable(sandbox src/sandbox_main.cc)
   target_include_directories(sandbox PRIVATE src)
-  target_link_libraries(sandbox PRIVATE imgui SDL2::SDL2main SDL2::SDL2)
+  target_link_libraries(sandbox PRIVATE imgui SDL2::SDL2main SDL2::SDL2 OpenMP::OpenMP_CXX)
 
   if(WIN32 AND TARGET SDL2::SDL2)
     add_custom_command(TARGET sandbox POST_BUILD
