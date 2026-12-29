@@ -80,6 +80,32 @@ bool upload_frame(
   return true;
 }
 
+double auto_focus_distance(
+    const hittable_list& world,
+    const point3& origin,
+    const vec3& forward,
+    double fallback_dist) {
+  hit_record rec;
+  ray center_ray(origin, forward);
+  if (world.hit(center_ray, interval(0.001, infinity), rec)) {
+    return std::max(0.1, rec.t);
+  }
+  return fallback_dist;
+}
+
+double scaled_defocus_angle(const camera& cam, const camera& default_cam) {
+  if (default_cam.defocus_angle <= 0.0) {
+    return 0.0;
+  }
+  double ref_tan = std::tan(deg_to_rad(default_cam.vfov * 0.5));
+  double cur_tan = std::tan(deg_to_rad(cam.vfov * 0.5));
+  if (cur_tan <= 1e-6) {
+    return default_cam.defocus_angle;
+  }
+  double zoom_factor = std::clamp(ref_tan / cur_tan, 0.0, 1.5);
+  return default_cam.defocus_angle * zoom_factor;
+}
+
 double render_scene(
     const hittable_list& world,
     camera& cam,
@@ -119,6 +145,8 @@ int main(int argc, char* argv[]) {
   float aspect_ratio = static_cast<float>(cam.aspect_ratio);
   float move_speed = 2.5f;
   float mouse_sens = 0.25f;
+  bool defocus_enabled = (default_cam.defocus_angle > 0.0);
+  bool has_moved = false;
 
   int init_w = cam.image_width;
   int init_h = std::max(1, static_cast<int>(cam.image_width / cam.aspect_ratio));
@@ -249,6 +277,7 @@ int main(int argc, char* argv[]) {
     }
 
     if (moved_this_frame) {
+      has_moved = true;
       cam.lookfrom = pos;
       cam.lookat = pos + forward_from_angles(yaw, pitch);
       cam.vup = vec3(0, 1, 0);
@@ -306,6 +335,10 @@ int main(int argc, char* argv[]) {
     }
     trigger_final_now |= ImGui::IsItemDeactivatedAfterEdit();
 
+    if (ImGui::Checkbox("Defocus Blur", &defocus_enabled)) {
+      trigger_final_now = true;
+    }
+
     ImGui::SliderFloat("Move Speed", &move_speed, 0.5f, 15.0f, "%.1f");
     ImGui::SliderFloat("Mouse Sens", &mouse_sens, 0.05f, 1.0f, "%.2f");
 
@@ -322,6 +355,8 @@ int main(int argc, char* argv[]) {
       pitch = default_pitch;
       vfov = static_cast<float>(cam.vfov);
       aspect_ratio = static_cast<float>(cam.aspect_ratio);
+      defocus_enabled = (default_cam.defocus_angle > 0.0);
+      has_moved = false;
       trigger_final_now = true;
     }
 
@@ -330,6 +365,16 @@ int main(int argc, char* argv[]) {
     if (trigger_final_now) {
       is_preview = false;
       needs_final_render = false;
+      if (!defocus_enabled) {
+        cam.defocus_angle = 0.0;
+      } else if (!has_moved) {
+        cam.defocus_angle = default_cam.defocus_angle;
+        cam.focus_dist = default_cam.focus_dist;
+      } else {
+        cam.focus_dist = auto_focus_distance(
+            world, cam.lookfrom, forward_from_angles(yaw, pitch), default_cam.focus_dist);
+        cam.defocus_angle = scaled_defocus_angle(cam, default_cam);
+      }
       render_ms = render_scene(
           world, cam, pixels, img_w, img_h, renderer, texture, tex_w, tex_h);
     } else if (moved_this_frame) {
@@ -337,6 +382,7 @@ int main(int argc, char* argv[]) {
       preview_cam.image_width = std::min(cam.image_width, 400);
       preview_cam.samples_per_pixel = 1;
       preview_cam.max_depth = std::min(cam.max_depth, 8);
+      preview_cam.defocus_angle = 0.0;
       is_preview = true;
       render_ms = render_scene(
           world, preview_cam, pixels, img_w, img_h, renderer, texture, tex_w, tex_h);
@@ -345,6 +391,16 @@ int main(int argc, char* argv[]) {
       if (idle_s >= 0.25) {
         is_preview = false;
         needs_final_render = false;
+        if (!defocus_enabled) {
+          cam.defocus_angle = 0.0;
+        } else if (!has_moved) {
+          cam.defocus_angle = default_cam.defocus_angle;
+          cam.focus_dist = default_cam.focus_dist;
+        } else {
+          cam.focus_dist = auto_focus_distance(
+              world, cam.lookfrom, forward_from_angles(yaw, pitch), default_cam.focus_dist);
+          cam.defocus_angle = scaled_defocus_angle(cam, default_cam);
+        }
         render_ms = render_scene(
             world, cam, pixels, img_w, img_h, renderer, texture, tex_w, tex_h);
       }
