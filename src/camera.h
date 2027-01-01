@@ -84,6 +84,27 @@ class camera{
       }
     }
 
+    ray get_picking_ray(double norm_x, double norm_y) const{
+      int h = int(image_width / aspect_ratio);
+      h = (h < 1) ? 1 : h;
+
+      auto theta = degrees_to_radians(vfov);
+      auto half_h = std::tan(theta / 2);
+      auto viewport_height = 2 * half_h * focus_dist;
+      auto viewport_width = viewport_height * (double(image_width) / h);
+
+      vec3 cw = unit_vector(lookfrom - lookat);
+      vec3 cu = unit_vector(cross(vup, cw));
+      vec3 cv = cross(cw, cu);
+
+      auto viewport_u = viewport_width * cu;
+      auto viewport_v = viewport_height * -cv;
+
+      auto viewport_upper_left = lookfrom - (focus_dist * cw) - viewport_u / 2 - viewport_v / 2;
+      auto target = viewport_upper_left + (norm_x * viewport_u) + (norm_y * viewport_v);
+      return ray(lookfrom, target - lookfrom);
+    }
+
   private:
     int    image_height;
     double pixel_samples_scale;

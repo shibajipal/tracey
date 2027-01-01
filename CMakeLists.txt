@@ -6,7 +6,17 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(OpenMP REQUIRED)
 
-add_executable(tracey src/main.cc)
+include(FetchContent)
+FetchContent_Declare(
+  stb
+  GIT_REPOSITORY https://github.com/nothings/stb.git
+  GIT_TAG        master
+  GIT_SHALLOW    TRUE
+)
+FetchContent_MakeAvailable(stb)
+
+add_executable(tracey src/main.cc src/stb_image_impl.cc)
+target_include_directories(tracey PRIVATE src ${stb_SOURCE_DIR})
 target_link_libraries(tracey PRIVATE OpenMP::OpenMP_CXX)
 
 option(BUILD_SANDBOX "Build the SDL2 + ImGui sandbox GUI" ON)
@@ -41,8 +51,8 @@ if(BUILD_SANDBOX)
   )
   target_link_libraries(imgui PUBLIC SDL2::SDL2)
 
-  add_executable(sandbox src/sandbox_main.cc)
-  target_include_directories(sandbox PRIVATE src)
+  add_executable(sandbox src/sandbox_main.cc src/stb_image_impl.cc)
+  target_include_directories(sandbox PRIVATE src ${stb_SOURCE_DIR})
   target_link_libraries(sandbox PRIVATE imgui SDL2::SDL2main SDL2::SDL2 OpenMP::OpenMP_CXX)
 
   if(WIN32 AND TARGET SDL2::SDL2)

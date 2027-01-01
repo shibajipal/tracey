@@ -2,6 +2,7 @@
 #define HITTABLE_H
 
 #include"tracey.h"
+#include<string>
 
 class material;
 
@@ -10,6 +11,8 @@ class hit_record{
     point3 p;
     vec3   normal;
     double t;
+    double u;
+    double v;
     bool   front_face;
     std::shared_ptr<material> mat;
 
@@ -22,6 +25,7 @@ class hit_record{
 
 class hittable{
   public:
+    std::string name;
     virtual ~hittable() = default;
     virtual bool hit(const ray& r, interval ray_t, hit_record& rec) const = 0;
 };

@@ -2,6 +2,7 @@
 #define MATERIAL_H
 
 #include"hittable.h"
+#include"texture.h"
 
 class material{
   public:
@@ -12,18 +13,23 @@ class material{
 
 class lambertian : public material {
   public:
-    lambertian(const color& albedo) : albedo(albedo) {}
+    lambertian(const color& albedo) : tex(std::make_shared<solid_color>(albedo)) {}
+    lambertian(std::shared_ptr<texture> tex) : tex(tex) {}
 
     bool scatter(const ray& r_in, const hit_record& rec, color& attenuation, ray& scattered) const override {
       auto scatter_dir = rec.normal + random_unit_vector();
       if (scatter_dir.near_zero())  { scatter_dir = rec.normal;  }
       scattered = ray(rec.p, scatter_dir);
-      attenuation = albedo;
+      attenuation = tex->value(rec.u, rec.v, rec.p);
       return true;
     }
 
+    std::shared_ptr<texture> get_texture() const { return tex; }
+    void set_texture(std::shared_ptr<texture> t) { tex = t; }
+    void set_albedo(const color& albedo) { tex = std::make_shared<solid_color>(albedo); }
+
   private:
-    color albedo;
+    std::shared_ptr<texture> tex;
 };
 
 class metal : public material {
@@ -37,6 +43,12 @@ class metal : public material {
       attenuation = albedo;
       return(dot(scattered.direction(), rec.normal) > 0);
     }
+
+    color get_albedo() const { return albedo; }
+    void set_albedo(const color& a) { albedo = a; }
+    double get_fuzz() const { return fuzz; }
+    void set_fuzz(double f) { fuzz = (f < 0.0) ? 0.0 : ((f > 1.0) ? 1.0 : f); }
+
   private:
     color albedo;
     double fuzz;
@@ -66,6 +78,10 @@ class dielectric : public material {
       scattered = ray(rec.p, direction);
       return true;
     }
+
+    double get_refractive_index() const { return refractive_index; }
+    void set_refractive_index(double ri) { refractive_index = (ri < 1.0) ? 1.0 : ri; }
+
   private:
     double refractive_index;
 

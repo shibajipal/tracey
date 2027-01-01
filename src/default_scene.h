@@ -10,10 +10,12 @@
 inline void build_default_scene(hittable_list& world, camera& cam) {
     world.clear();
     auto ground_material = std::make_shared<lambertian>(color(0.8, 0.8, 0.0));
-    world.add(std::make_shared<sphere>(point3(0,-1000,0), 1000, ground_material));
+    auto ground = std::make_shared<sphere>(point3(0,-1000,0), 1000, ground_material);
+    ground->name = "Ground";
+    world.add(ground);
 
-    for (int a = -5; a < 5; a++) {
-        for (int b = -5; b < 5; b++) {
+    for (int a = -1; a < 1; a++) {
+        for (int b = -1; b < 1; b++) {
             auto choose_mat = random_double();
             point3 center(a + 0.9*random_double(), 0.2, b + 0.9*random_double());
 
@@ -41,13 +43,19 @@ inline void build_default_scene(hittable_list& world, camera& cam) {
     }
 
     auto material1 = std::make_shared<dielectric>(1.5);
-    world.add(std::make_shared<sphere>(point3(0, 1, 0), 1.0, material1));
+    auto sphere1 = std::make_shared<sphere>(point3(0, 1, 0), 1.0, material1);
+    sphere1->name = "Glass Sphere";
+    world.add(sphere1);
 
     auto material2 = std::make_shared<lambertian>(color(0.4, 0.2, 0.1));
-    world.add(std::make_shared<sphere>(point3(-4, 1, 0), 1.0, material2));
+    auto sphere2 = std::make_shared<sphere>(point3(-4, 1, 0), 1.0, material2);
+    sphere2->name = "Diffuse Sphere";
+    world.add(sphere2);
 
     auto material3 = std::make_shared<metal>(color(0.7, 0.6, 0.5), 0.0);
-    world.add(std::make_shared<sphere>(point3(4, 1, 0), 1.0, material3));
+    auto sphere3 = std::make_shared<sphere>(point3(4, 1, 0), 1.0, material3);
+    sphere3->name = "Metal Sphere";
+    world.add(sphere3);
 
 
     cam.aspect_ratio      = 16.0 / 9.0;

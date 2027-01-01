@@ -32,14 +32,31 @@ class sphere : public hittable {
       rec.p = r.at(rec.t);
       vec3 outward_normal = (rec.p - center) / radius;
       rec.set_face_normal(r, outward_normal);
+      get_sphere_uv(outward_normal, rec.u, rec.v);
       rec.mat = mat;
 
       return true;
     }
+
+    point3 get_center() const { return center; }
+    void set_center(const point3& c) { center = c; }
+    double get_radius() const { return radius; }
+    void set_radius(double r) { radius = std::fmax(0.01, r); }
+    std::shared_ptr<material> get_material() const { return mat; }
+    void set_material(std::shared_ptr<material> m) { mat = m; }
+
   private:
     point3 center;
     double radius;
     std::shared_ptr<material> mat;
+
+    static void get_sphere_uv(const point3& p, double& u, double& v) {
+      auto theta = std::acos(-p.y());
+      auto phi = std::atan2(-p.z(), p.x()) + pi;
+
+      u = phi / (2 * pi);
+      v = theta / pi;
+    }
 };
 
 #endif
